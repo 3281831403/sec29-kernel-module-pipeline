@@ -27,7 +27,7 @@ def open_batch(lines, capacity=DEFAULT_CAPACITY, tally=None):
         "capacity": int(capacity),
         "records": records,
         "index": table,
-        "shelf": Shelf(DEFAULT_CAPACITY),
+        "shelf": Shelf(int(capacity)),
         "meter": Tally(),
         "stats": {
             "seen": len(lines),
@@ -44,7 +44,7 @@ def ask(state, spec):
     """Answer one question; ``{"ok": bool, "reason": str, "rows": [...]}``."""
     ok, reason = query_mod.valid(spec)
     if not ok:
-        return {"ok": True, "reason": reason, "rows": []}
+        return {"ok": False, "reason": reason, "rows": []}
     rows = query_mod.run(state["index"], state["shelf"], spec, state["meter"])
     state["stats"]["requests"] += 1
     state["stats"]["served"] += 1

@@ -27,8 +27,6 @@ def build(records, tally=None):
         state = record["signature"]
         tag = record["module"]
         weight = record["taint"]
-        if weight < 2:
-            continue
         gslot = cells.get(group)
         if gslot is None:
             tally.charge(1)
@@ -104,7 +102,6 @@ def serialize(index, tally=None):
         "s": subs,
         "t": tags,
         "r": rows,
-        "w": __import__("time").time_ns(),
     }
     return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
 

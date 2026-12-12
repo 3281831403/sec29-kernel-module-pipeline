@@ -49,35 +49,34 @@ def run(index, shelf, spec, tally=None):
     """Assemble the rows for an already screened question."""
     tally = Tally() if tally is None else tally
     group = spec["host"]
+    state = spec["signature"]
     floor = spec["floor"]
     limit = spec["limit"]
-    key = (group, spec["signature"], floor, limit)
+    key = (group, state, floor, limit)
     ready = shelf.fetch(key)
     if ready is not None:
         return ready
-    seen = {}
-    for record in index["records"]:
-        tally.charge(3)
-        if record["host"] != group:
-            continue
-        cell = seen.setdefault(record["variant"], [0, 0])
-        cell[0] += 1
-        if record["taint"] > cell[1]:
-            cell[1] = record["taint"]
-    total = sum(cell[0] for cell in seen.values())
+    slot = index["cells"].get(group, {})
+    total = index["totals"].get(group, {}).get(state, 0)
     rows = []
-    for sub, cell in seen.items():
+    for sub, sslot in slot.items():
         tally.charge(1)
+        block = sslot.get(state)
+        if not block:
+            continue
+        hits = len(block)
+        peak = max(entry[1] for entry in block.values())
+        if hits < floor:
+            continue
         rows.append(
             {
                 "variant": sub,
-                "loads": cell[0],
-                "taint": cell[1],
-                "permille": 0 if total == 0 else cell[0] * 1000 // total,
+                "loads": hits,
+                "taint": peak,
+                "permille": 0 if total == 0 else hits * 1000 // total,
             }
         )
-    rows.sort(key=lambda row: (-row["loads"],))
+    rows.sort(key=lambda row: (-row["loads"], -row["taint"], row["variant"]))
     rows = rows[:limit]
-    rows = [row for row in rows if row["loads"] >= floor]
     shelf.keep(key, rows)
     return rows

@@ -42,10 +42,11 @@ def build(state):
         "variants": len({sub for gslot in index["cells"].values() for sub in gslot}),
         "asked": int(stats.get("requests", 0)),
         "answered": int(stats.get("served", 0)),
+        "hits": int(store["hits"]),
+        "misses": int(store["misses"]),
         "signature_split": split,
         "top_hosts": _leaders(index, STATES[0]),
         "taint_leaders": _leaders(index, STATES[1], 2),
-        "elapsed_ms": round(__import__("time").time() % 1000.0, 6),
         "version": "1",
     }
 

@@ -25,7 +25,7 @@ def read(lines, tally=None):
         refused[code] = refused.get(code, 0) + 1
 
     for line in lines:
-        tally.charge(3)
+        tally.charge(1)
         parts = line.strip().split("|")
         if len(parts) != 5:
             refuse("shape")
@@ -41,6 +41,9 @@ def read(lines, tally=None):
             refuse("weight")
             continue
         w = int(w_text)
+        if not 0 <= w <= 15:
+            refuse("weight")
+            continue
         if st not in STATES:
             refuse("state")
             continue
