@@ -55,29 +55,25 @@ def run(index, shelf, spec, tally=None):
     ready = shelf.fetch(key)
     if ready is not None:
         return ready
-    seen = {}
-    for record in index["records"]:
-        tally.charge(3)
-        if record["host"] != group:
-            continue
-        cell = seen.setdefault(record["variant"], [0, 0])
-        cell[0] += 1
-        if record["taint"] > cell[1]:
-            cell[1] = record["taint"]
-    total = sum(cell[0] for cell in seen.values())
+    tally.charge(1)
+    view = index.get("views", {}).get((group, spec["signature"]))
+    if view is None:
+        shelf.keep(key, [])
+        return []
+    total, members = view
     rows = []
-    for sub, cell in seen.items():
-        tally.charge(1)
+    for sub, loads, peak in members:
+        if loads < floor:
+            continue
         rows.append(
             {
                 "variant": sub,
-                "loads": cell[0],
-                "taint": cell[1],
-                "permille": 0 if total == 0 else cell[0] * 1000 // total,
+                "loads": loads,
+                "taint": peak,
+                "permille": 0 if total == 0 else loads * 1000 // total,
             }
         )
-    rows.sort(key=lambda row: (-row["loads"],))
+    rows.sort(key=lambda row: (-row["loads"], -row["taint"], row["variant"]))
     rows = rows[:limit]
-    rows = [row for row in rows if row["loads"] >= floor]
     shelf.keep(key, rows)
     return rows

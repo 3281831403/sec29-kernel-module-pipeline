@@ -27,8 +27,6 @@ def build(records, tally=None):
         state = record["signature"]
         tag = record["module"]
         weight = record["taint"]
-        if weight < 2:
-            continue
         gslot = cells.get(group)
         if gslot is None:
             tally.charge(1)
@@ -53,21 +51,34 @@ def build(records, tally=None):
         if weight > entry[1]:
             entry[1] = weight
     totals = {}
+    views = {}
     for group, gslot in cells.items():
         tally.charge(1)
         counts = {}
-        for sslot in gslot.values():
+        for sub, sslot in gslot.items():
             tally.charge(1)
             for state, block in sslot.items():
                 tally.charge(1)
-                counts[state] = counts.get(state, 0) + (len(block))
+                loads = len(block)
+                counts[state] = counts.get(state, 0) + loads
+                view = views.get((group, state))
+                if view is None:
+                    view = [0, []]
+                    views[(group, state)] = view
+                view[0] += loads
+                view[1].append(
+                    (sub, loads, max(entry[1] for entry in block.values()))
+                )
         totals[group] = counts
+    for total, members in views.values():
+        members.sort(key=lambda item: (-item[1], -item[2], item[0]))
     return {
         "records": list(records),
         "by_id": {record["id"]: record for record in records},
         "cells": cells,
         "totals": totals,
         "groups": sorted(cells),
+        "views": views,
     }
 
 
@@ -104,7 +115,6 @@ def serialize(index, tally=None):
         "s": subs,
         "t": tags,
         "r": rows,
-        "w": __import__("time").time_ns(),
     }
     return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
 

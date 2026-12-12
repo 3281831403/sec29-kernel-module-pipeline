@@ -13,6 +13,8 @@ from collections import OrderedDict
 class Shelf:
     """A bounded store for answered row lists."""
 
+    __slots__ = ("capacity", "_items", "hits", "misses")
+
     def __init__(self, capacity=6):
         self.capacity = int(capacity)
         self._items = OrderedDict()
@@ -23,7 +25,7 @@ class Shelf:
         if key in self._items:
             self.hits += 1
             self._items.move_to_end(key)
-            return self._items[key]
+            return [dict(row) for row in self._items[key]]
         self.misses += 1
         return None
 
@@ -34,7 +36,7 @@ class Shelf:
             self._items.move_to_end(key)
         while len(self._items) >= self.capacity:
             self._items.popitem(last=False)
-        self._items[key] = rows
+        self._items[key] = [dict(row) for row in rows]
 
     def stats(self):
         return {"hits": self.hits, "misses": self.misses, "size": len(self._items)}
